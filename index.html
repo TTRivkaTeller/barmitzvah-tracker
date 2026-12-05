@@ -291,9 +291,9 @@ var START=[['learn','Tefillin',7500,''],['learn','Lessons',4000,'Yossi W - 100 p
  ['table','Bentchers',620,'Simchonim Almog with Monogram'],['food','Cake',300,'table runner style'],['food','Drinks',400,'San Pellegrino, water, soft drinks'],
  ['food','Alcohol',1000,'Bartenura, spirits, mixers, wine'],['photo','Photographer',1000,'Before and during'],['photo','Magnet photography',1000,'Not retro'],
  ['kiddush','Kiddush food',2000,'Simple at home'],['kiddush','Kiddush paper goods',250,'Simple at home']];
-function fresh(){return{version:1,settings:{eventDate:'',budget:null},categories:CATS.map(function(c){return{id:c[0],name:c[1]}}),
+function fresh(){return{version:1,settings:{name:'',eventDate:'',budget:null},categories:CATS.map(function(c){return{id:c[0],name:c[1]}}),
   items:START.map(function(r){return{id:uid(),name:r[1],cat:r[0],planned:r[2],agreed:null,vendor:'',phone:'',notes:r[3],parts:[],payments:[],plan:null}})}}
-function tidy(d){d.settings=d.settings||{eventDate:'',budget:null};d.categories=Array.isArray(d.categories)?d.categories:[];
+function tidy(d){d.settings=d.settings||{eventDate:'',budget:null};if(d.settings.name==null)d.settings.name='';d.categories=Array.isArray(d.categories)?d.categories:[];
   d.items.forEach(function(it){it.parts=Array.isArray(it.parts)?it.parts:[];it.payments=Array.isArray(it.payments)?it.payments:[];if(it.plan===undefined)it.plan=null;if(!it.id)it.id=uid()});return d}
 function load(){try{var r=localStorage.getItem(KEY);if(r){var d=JSON.parse(r);if(d&&Array.isArray(d.items))return tidy(d)}}catch(e){}return fresh()}
 var S=load();
@@ -346,7 +346,7 @@ function upcoming(){var out=[],today=new Date(todayISO()+'T00:00:00');
 function overview(){
   var t=totals(S.items),budget=S.settings.budget!=null?S.settings.budget:t.planned,diff=t.exp-budget,pct=t.exp>0?Math.min(1,t.paid/t.exp):0,C=2*Math.PI*46;
   var verdict=Math.abs(diff)<.005?'Right on budget':diff>0?money(diff)+' over budget':money(-diff)+' under budget';
-  var h='<p class="eyebrow">Bar mitzvah budget</p><h1 class="ptitle">Where things <em>stand</em></h1><p class="psub">'+S.items.length+' items across '+S.categories.length+' categories</p>';
+  var h='<p class="eyebrow">'+esc(S.settings.name||'Your simcha')+'</p><h1 class="ptitle">Where things <em>stand</em></h1><p class="psub">'+S.items.length+' items across '+S.categories.length+' categories</p>';
   h+='<section class="hero"><div class="hrow"><div><p class="eyebrow">Paid so far</p><p class="big" id="hPaid" data-from="0">'+money(0)+'</p><p class="of">of <b>'+money(t.exp)+'</b> expected</p></div>'+
      '<svg class="ring" viewBox="0 0 104 104" role="img" aria-label="'+Math.round(pct*100)+' percent paid"><circle class="trk" cx="52" cy="52" r="46"/><circle class="val" id="hRing" cx="52" cy="52" r="46" stroke-dasharray="'+C.toFixed(1)+'" stroke-dashoffset="'+(C*(1-lastRing)).toFixed(1)+'"/><text x="52" y="52">'+Math.round(pct*100)+'%</text></svg></div>'+
      '<div class="stats"><div><span>Budget</span><b>'+money(budget)+'</b></div><div><span>Expected</span><b>'+money(t.exp)+'</b></div><div><span>Left to pay</span><b>'+money(t.left)+'</b></div></div>'+
@@ -498,7 +498,7 @@ function download(name,type,text){var b=new Blob([text],{type:type}),a=document.
 function settings(){
   var t=totals(S.items);
   var h='<p class="eyebrow">Make it yours</p><h1 class="ptitle">Settings</h1><p class="psub">Everything is saved on this phone only.</p>';
-  h+='<section class="card"><h2>The simcha</h2><label class="flabel">Bar mitzvah date<input class="in" id="sDate" type="date" value="'+esc(S.settings.eventDate)+'"></label>'+
+  h+='<section class="card"><h2>The simcha</h2><label class="flabel">Name<input class="in" id="sName" maxlength="60" placeholder="For example, Moishy\u2019s bar mitzvah" value="'+esc(S.settings.name||'')+'"></label><label class="flabel">Date<input class="in" id="sDate" type="date" value="'+esc(S.settings.eventDate)+'"></label>'+
      '<label class="flabel">Overall budget<input class="in" id="sBudget" inputmode="decimal" placeholder="'+money(t.planned)+' (total of planned)" value="'+(S.settings.budget!=null?money(S.settings.budget):'')+'"></label><p class="note">Leave the budget empty to use the total of your planned costs.</p></section>';
   h+='<section class="card"><h2>Categories</h2><div id="cats">';
   S.categories.forEach(function(c){var used=S.items.some(function(i){return i.cat===c.id});h+='<div class="srow"><input class="in" data-cname="'+esc(c.id)+'" value="'+esc(c.name)+'" aria-label="Category name"><button class="del" data-cdel="'+esc(c.id)+'" aria-label="Delete category"'+(used?' disabled title="Move its items first" style="opacity:.3"':'')+'>'+ICON.x+'</button></div>'});
@@ -507,6 +507,7 @@ function settings(){
      '<div class="confirm" id="eraseWrap" style="margin-top:16px"><button class="btn danger wide" id="erase">Erase everything</button></div></section>';
   h+='<section class="card"><h2>On your phone</h2><p class="note" style="margin:0">Install it from your browser: in Chrome tap ⋮ then <b>Install app</b>; on iPhone use Safari’s Share button, then <b>Add to Home Screen</b>. It works offline.</p></section>';
   $('#main').innerHTML='<div class="view">'+h+'</div>';
+  $('#sName').addEventListener('change',function(e){S.settings.name=e.target.value.trim();save();toast(S.settings.name?'Name saved':'Name cleared')});
   $('#sDate').addEventListener('change',function(e){S.settings.eventDate=e.target.value;save();renderCount();toast('Date saved')});
   var sb=$('#sBudget');sb.addEventListener('focus',function(){sb.value=S.settings.budget!=null?S.settings.budget:''});sb.addEventListener('change',function(){S.settings.budget=num(sb.value);save();toast('Budget saved')});sb.addEventListener('blur',function(){sb.value=S.settings.budget!=null?money(S.settings.budget):''});
   $$('[data-cname]').forEach(function(i){i.addEventListener('change',function(){var c=S.categories.filter(function(c){return c.id===i.getAttribute('data-cname')})[0];if(c){c.name=i.value.trim()||c.name;save();toast('Renamed')}})});
