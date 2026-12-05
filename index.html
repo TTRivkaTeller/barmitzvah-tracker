@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
 /* Simcha Ledger. Ivory paper, deep plum and fine gold. One column, phone first, on an 8px rhythm.
    A deliberate single light look, so every colour is set explicitly. */
@@ -23,7 +23,7 @@
   --ivory:#f8f3ed;--paper:#fffdfa;--porcelain:#f1e9e0;--ink:#2b1f2c;--muted:#7a6c7b;--faint:#a89aa8;
   --plum:#3d1c3a;--plum2:#5e2b57;--gold:#b8935a;--gold2:#dcc095;--line:#e8ddd1;
   --ok:#3f7d5c;--okbg:#e6f1ea;--warn:#a85a26;--warnbg:#f8eadf;--info:#5e2b57;--infobg:#efe5ee;
-  --display:'Cormorant Garamond',Georgia,'Times New Roman',serif;--sans:'Jost','Avenir Next','Segoe UI',system-ui,sans-serif;
+  --display:'Jost','Avenir Next','Segoe UI',system-ui,sans-serif;--sans:'Jost','Avenir Next','Segoe UI',system-ui,sans-serif;
   --r:22px;--ease:cubic-bezier(.2,.7,.2,1);color-scheme:light;
 }
 *{box-sizing:border-box}
@@ -223,7 +223,26 @@ textarea.in{height:auto;min-height:96px;padding:12px;resize:vertical;line-height
 .srow .in{flex:1}
 .note{font-size:13px;color:var(--muted);margin:8px 0 0}
 .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-@media (min-width:600px){.big{font-size:52px}}
+/* all sans, no italics: headings and figures use Jost with tighter tracking */
+.ptitle{font-size:32px;font-weight:500;letter-spacing:-.02em;line-height:1.1}
+.ptitle em{font-style:normal;color:var(--plum2)}
+.brand{font-size:19px;font-weight:500;letter-spacing:-.01em}
+.card h2{font-size:19px;font-weight:600;letter-spacing:-.01em}
+.big{font-size:42px;font-weight:500;letter-spacing:-.03em}
+.stats b{font-size:18px;font-weight:600;letter-spacing:-.01em}
+.ring text{font-size:22px;font-weight:500}
+.ghead h3,.ssec h3{font-size:18px;font-weight:600;letter-spacing:-.01em}
+.rnum{font-size:17px;font-weight:600;letter-spacing:-.01em}
+.stitle{font-size:30px;font-weight:600;letter-spacing:-.02em}
+.fig input,.fig b{font-size:23px;font-weight:600;letter-spacing:-.02em}
+.fig input::placeholder{font-size:18px;font-weight:400}
+.pay .a,.up .amt{font-size:17px;font-weight:600}
+.part .pr{font-size:15px;font-weight:600}
+.when b{font-size:19px;font-weight:600}.when.bal b{font-size:14px}
+.titlerow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}.titlerow .ptitle{margin:0}
+.addbtn{height:40px;padding:0 16px 0 12px;border-radius:999px;font-size:13px;gap:6px;box-shadow:0 8px 18px -8px rgba(61,28,58,.55)}.addbtn svg{width:16px;height:16px}
+.tally b{font-size:26px;font-weight:600;letter-spacing:-.02em}
+@media (min-width:600px){.big{font-size:48px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -233,7 +252,6 @@ textarea.in{height:auto;min-height:96px;padding:12px;resize:vertical;line-height
   <div class="warnbar" id="saveWarn" hidden>This phone is not letting the app save. Changes may be lost when you close it. Save a backup from Settings.</div>
   <main id="main"></main>
 </div>
-<button class="fab" id="fab" aria-label="Add an item" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 <nav class="tabs" aria-label="Sections"><div class="in">
   <button class="tab" data-tab="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8.5" opacity=".35"/><path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5" stroke-linecap="round"/><circle cx="12" cy="12" r="2.2"/></svg>Overview</button>
   <button class="tab" data-tab="items"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.5" cy="6.5" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="17.5" r="1"/></svg>Items</button>
@@ -361,11 +379,12 @@ function match(it){if(fCat&&it.cat!==fCat)return false;
   var s=status(it);if(fState==='topay')return left(it)>0;if(fState==='partly')return s==='partly'||s==='deposit';if(fState==='over')return over(it);if(fState==='paid')return s==='paid';return true}
 function items(){
   var t=totals(S.items);
-  var h='<p class="eyebrow">Everything on the list</p><h1 class="ptitle">Items</h1><p class="psub">'+S.items.length+' items · '+money(t.exp)+' expected</p>'+
+  var h='<p class="eyebrow">Everything on the list</p><div class="titlerow"><h1 class="ptitle">Items</h1><button class="btn addbtn" id="addItem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add item</button></div><p class="psub">'+S.items.length+' items · '+money(t.exp)+' expected</p>'+
     '<div class="search">'+ICON.search+'<input id="q" type="search" placeholder="Search items, notes, shops" aria-label="Search items" value="'+esc(fQ)+'"></div>'+
     '<div class="chips" id="chips">'+(fCat?'<button class="fchip cat-on" data-clear="1">'+esc(catName(fCat))+' ×</button>':'')+
     FILTERS.map(function(f){return'<button class="fchip'+(fState===f[0]?' on':'')+'" data-f="'+f[0]+'">'+f[1]+'</button>'}).join('')+'</div><div id="ilist"></div>';
   $('#main').innerHTML='<div class="view">'+h+'</div>';
+  $('#addItem').addEventListener('click',addItem);
   $('#q').addEventListener('input',function(e){fQ=e.target.value.trim().toLowerCase();list()});
   $$('#chips .fchip').forEach(function(b){b.addEventListener('click',function(){if(b.hasAttribute('data-clear'))fCat=null;else fState=b.getAttribute('data-f');items()})});
   list();
@@ -383,7 +402,7 @@ function list(){
   $('#ilist').innerHTML=h;
   $$('#ilist .row').forEach(function(b){b.addEventListener('click',function(){openItem(b.getAttribute('data-id'))})});
 }
-$('#fab').addEventListener('click',function(){var it={id:uid(),name:'New item',cat:fCat||(S.categories[0]&&S.categories[0].id)||'',planned:0,agreed:null,vendor:'',phone:'',notes:'',parts:[],payments:[],plan:null};S.items.push(it);save();render();openItem(it.id,true)});
+function addItem(){var it={id:uid(),name:'New item',cat:fCat||(S.categories[0]&&S.categories[0].id)||'',planned:0,agreed:null,vendor:'',phone:'',notes:'',parts:[],payments:[],plan:null};S.items.push(it);save();render();openItem(it.id,true)}
 
 /* ---------- item sheet ---------- */
 var openId=null,lastFocus=null;
@@ -506,7 +525,6 @@ function settings(){
 
 /* ---------- render ---------- */
 function render(){renderCount();$$('.tab').forEach(function(b){var on=b.getAttribute('data-tab')===tab;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
-  $('#fab').hidden=tab!=='items';
   var q=document.activeElement&&document.activeElement.id==='q';
   if(tab==='overview')overview();else if(tab==='items'){if(q&&$('#ilist'))list();else items()}else settings()}
 render();
